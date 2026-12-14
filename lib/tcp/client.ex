@@ -278,8 +278,7 @@ defmodule Modbux.Tcp.Client do
   end
 
   def handle_call(:confirmation, _from, state) do
-    deadline = System.monotonic_time(:millisecond) + state.timeout
-    {reply, new_state} = await_answer(state, deadline)
+    {reply, new_state} = await_answer(state, deadline(state.timeout))
     {:reply, reply, new_state}
   end
 
@@ -374,9 +373,7 @@ defmodule Modbux.Tcp.Client do
   end
 
   defp receive_more(state, deadline) do
-    remaining = max(deadline - System.monotonic_time(:millisecond), 0)
-
-    case :gen_tcp.recv(state.socket, 0, remaining) do
+    case :gen_tcp.recv(state.socket, 0, remaining(deadline)) do
       {:ok, data} ->
         await_answer(%Client{state | buffer: state.buffer <> data}, deadline)
 
@@ -392,6 +389,13 @@ defmodule Modbux.Tcp.Client do
         {{:error, reason}, close_socket(state)}
     end
   end
+
+  # The client timeout may be :infinity, as :gen_tcp accepts.
+  defp deadline(:infinity), do: :infinity
+  defp deadline(timeout), do: System.monotonic_time(:millisecond) + timeout
+
+  defp remaining(:infinity), do: :infinity
+  defp remaining(deadline), do: max(deadline - System.monotonic_time(:millisecond), 0)
 
   defp answered(state, rest) do
     %Client{state | buffer: rest, cmd: nil, expected_transid: nil}

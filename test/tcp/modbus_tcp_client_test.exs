@@ -110,6 +110,18 @@ defmodule ModbuxTcpClientTest do
       assert Process.alive?(cpid)
     end
 
+    test "a client with an infinite timeout waits for the answer" do
+      {cpid, peer} = connect_passive_client(timeout: :infinity)
+      cmd = {:rhr, 0x50, 100, 1}
+
+      assert :ok == Client.request(cpid, cmd)
+      transid = recv_request(peer)
+      :ok = :gen_tcp.send(peer, Tcp.pack_res(cmd, [21], transid))
+
+      assert {:ok, [21]} == Client.confirmation(cpid)
+      assert Process.alive?(cpid)
+    end
+
     test "a confirmation without a request waiting for its answer is :no_request" do
       {cpid, _peer} = connect_passive_client(timeout: 1000)
 

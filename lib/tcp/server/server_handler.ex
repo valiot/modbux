@@ -70,7 +70,9 @@ defmodule Modbux.Tcp.Server.Handler do
 
       {:error, reason} ->
         Logger.debug("(#{__MODULE__}) An error has occurred: #{reason}")
-        if state.exceptions, do: :ok = :gen_tcp.send(socket, illegal_address_exception(request))
+
+        if state.exceptions and reason == :eaddr,
+          do: :ok = :gen_tcp.send(socket, illegal_address_exception(request))
 
       nil ->
         Logger.debug("(#{__MODULE__}) Message for another slave")

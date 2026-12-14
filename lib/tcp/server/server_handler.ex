@@ -11,15 +11,16 @@ defmodule Modbux.Tcp.Server.Handler do
   defstruct model_pid: nil,
             parent_pid: nil,
             socket: nil,
-            buffer: <<>>
+            buffer: <<>>,
+            exceptions: false
 
   @spec start_link([...]) :: :ignore | {:error, any} | {:ok, pid}
-  def start_link([socket, model_pid, parent_pid]) do
-    GenServer.start_link(__MODULE__, [socket, model_pid, parent_pid])
+  def start_link([socket, model_pid, parent_pid, exceptions]) do
+    GenServer.start_link(__MODULE__, [socket, model_pid, parent_pid, exceptions])
   end
 
-  def init([socket, model_pid, parent_pid]) do
-    {:ok, %Handler{model_pid: model_pid, socket: socket, parent_pid: parent_pid}}
+  def init([socket, model_pid, parent_pid, exceptions]) do
+    {:ok, %Handler{model_pid: model_pid, socket: socket, parent_pid: parent_pid, exceptions: exceptions}}
   end
 
   def handle_info({:tcp, socket, data}, state) do
@@ -69,10 +70,18 @@ defmodule Modbux.Tcp.Server.Handler do
 
       {:error, reason} ->
         Logger.debug("(#{__MODULE__}) An error has occurred: #{reason}")
+        if state.exceptions, do: :ok = :gen_tcp.send(socket, illegal_address_exception(request))
 
       nil ->
         Logger.debug("(#{__MODULE__}) Message for another slave")
     end
+  end
+
+  # Exception answer (code 2, illegal data address) to the function code of the request.
+  defp illegal_address_exception(
+         <<transid::16, _protocol_id::16, _length::16, unit, function_code, _::binary>>
+       ) do
+    Tcp.wrap(<<unit, function_code + 0x80, 2>>, transid)
   end
 
   defp notify(pid, cmd) do

@@ -17,7 +17,8 @@ defmodule Modbux.Tcp.Server do
             listener: nil,
             parent_pid: nil,
             sup_pid: nil,
-            acceptor_pid: nil
+            acceptor_pid: nil,
+            exceptions: false
 
   @doc """
   Starts a Modbus TCP Server process.
@@ -29,6 +30,9 @@ defmodule Modbux.Tcp.Server do
     * `model` - defines the DB initial state.
     * `sup_otps` - server supervisor OTP options.
     * `active` - (`true` or `false`) enable/disable DB updates notifications (mailbox).
+    * `exceptions` - (`true` or `false`, default `false`) answers a request the model cannot
+        serve (an unknown address) with a Modbus exception (illegal data address, code 2).
+        With `false` such a request gets no answer.
 
   The messages (when active mode is true) have the following form:
 
@@ -112,6 +116,7 @@ defmodule Modbux.Tcp.Server do
     model = Keyword.fetch!(params, :model)
     {:ok, model_pid} = Shared.start_link(model: model)
     sup_opts = Keyword.get(params, :sup_opts, [])
+    exceptions = Keyword.get(params, :exceptions, false)
     {:ok, sup_pid} = Server.Supervisor.start_link(sup_opts)
 
     state = %Server{
@@ -119,7 +124,8 @@ defmodule Modbux.Tcp.Server do
       model_pid: model_pid,
       timeout: timeout,
       parent_pid: parent_pid,
-      sup_pid: sup_pid
+      sup_pid: sup_pid,
+      exceptions: exceptions
     }
 
     {:ok, state, {:continue, :setup}}
@@ -195,7 +201,8 @@ defmodule Modbux.Tcp.Server do
           Server.Supervisor.start_child(state.sup_pid, Server.Handler, [
             socket,
             state.model_pid,
-            state.parent_pid
+            state.parent_pid,
+            state.exceptions
           ])
 
         Logger.debug("(#{__MODULE__}) New Client socket: #{inspect(socket)}, pid: #{inspect(pid)}")

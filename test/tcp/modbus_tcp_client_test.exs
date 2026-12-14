@@ -108,6 +108,14 @@ defmodule ModbuxTcpClientTest do
       assert Process.alive?(cpid)
     end
 
+    test "a confirmation without a request waiting for its answer is :no_request" do
+      {cpid, _peer} = connect_passive_client(timeout: 1000)
+
+      assert {:error, :no_request} == Client.confirmation(cpid)
+      assert :connected == Client.state(cpid).status
+      assert Process.alive?(cpid)
+    end
+
     test "an exception code outside the known ones is :exception" do
       {cpid, peer} = connect_passive_client(timeout: 1000)
 

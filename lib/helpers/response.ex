@@ -112,6 +112,12 @@ defmodule Modbux.Response do
     {:error, slave, "Unknown error"}
   end
 
+  @doc """
+  Returns the reason of a Modbus exception code, or `:exception` when the code is unknown.
+  """
+  @spec exception_reason(byte) :: atom
+  def exception_reason(code), do: Map.get(@exceptions, code, :exception)
+
   @spec length({:fc | :phr | :rc | :rhr | :ri | :rir, any, any, any}) :: number
   def length({:rc, _slave, _address, count}) do
     3 + Helper.byte_count(count)

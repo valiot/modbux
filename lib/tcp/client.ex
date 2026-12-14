@@ -81,7 +81,8 @@ defmodule Modbux.Tcp.Client do
 
   * `ip` - is the internet address of the desired Modbux TCP Server.
   * `tcp_port` - is the Modbux TCP Server tcp port number .
-  * `timeout` - is the connection timeout.
+  * `timeout` - is the connection timeout, and in passive mode the time a whole answer
+       has to arrive within (see `confirmation/2`).
   * `active` - (`true` or `false`) specifies whether data is received as
        messages (mailbox) or by calling `confirmation/1` each time `request/2` is called.
   """
@@ -133,6 +134,7 @@ defmodule Modbux.Tcp.Client do
       `:ack`, `:sbusy`, `:nack`, `:ememp`, `:error`, `:egpath`, `:egtarg`, or `:exception` for an
       unknown code), `:bad_frame` for an answer that does not match the request, `:timeout`,
       `:closed`, `:no_request` when there is no request waiting for its answer, or a socket error.
+    * `:error` - the client is in active mode, where answers arrive as messages instead.
 
   Only a socket error or a stream that is out of step (a header that is not Modbus) closes the
   socket. After a timeout the bytes already received are kept, so a late answer does not put the

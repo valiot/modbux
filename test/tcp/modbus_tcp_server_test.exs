@@ -10,7 +10,8 @@ defmodule ModbuxTcpServerTest do
 
   test "Server (connection, stop, configuration)" do
     model = %{80 => %{{:c, 20818} => 0, {:c, 20819} => 1, {:hr, 20817} => 0, {:hr, 20818} => 0}}
-    {:ok, _spid} = Server.start_link(model: model, port: 2000)
+    {:ok, spid} = Server.start_link(model: model, port: 2000)
+    wait_for_listener(spid)
     {:ok, cpid} = Client.start_link(ip: {127, 0, 0, 1}, tcp_port: 3000)
     state_cpid = Client.state(cpid)
     assert state_cpid != Client.configure(cpid, tcp_port: 2000)
@@ -40,7 +41,8 @@ defmodule ModbuxTcpServerTest do
 
   test "Server notifies an DB update" do
     model = %{0x50 => %{{:c, 0x5152} => 0}}
-    {:ok, _spid} = Server.start_link(model: model, port: 2001, active: true)
+    {:ok, spid} = Server.start_link(model: model, port: 2001, active: true)
+    wait_for_listener(spid)
     {:ok, c_pid} = Client.start_link(ip: {127, 0, 0, 1}, tcp_port: 2001)
     Client.connect(c_pid)
     Modbux.Tcp.Client.request(c_pid, {:rc, 0x50, 0x5152, 1})

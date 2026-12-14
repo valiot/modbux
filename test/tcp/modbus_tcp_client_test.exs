@@ -5,7 +5,9 @@ defmodule ModbuxTcpClientTest do
 
   test "test Client (connection, stop, configuration)" do
     model = %{80 => %{{:c, 20818} => 0, {:c, 20819} => 1, {:hr, 20817} => 0}}
-    {:ok, _spid} = Server.start_link(model: model, port: 2000)
+    {:ok, spid} = Server.start_link(model: model, port: 2000)
+    # The server opens its listener in handle_continue, which runs before any call is handled.
+    Server.get_db(spid)
     {:ok, cpid} = Client.start_link(ip: {127, 0, 0, 1}, tcp_port: 3000)
     state_cpid = Client.state(cpid)
     assert state_cpid != Client.configure(cpid, tcp_port: 2000)

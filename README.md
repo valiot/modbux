@@ -193,7 +193,7 @@ The following options are available:
   * `port` - is the Modbux TCP Server tcp port number.
   * `timeout` - is the connection timeout.
   * `model` - defines the DB initial state.
-  * `sup_otps` - server supervisor OTP options.
+  * `sup_opts` - server supervisor OTP options.
   * `active` - (`true` or `false`) enable/disable DB updates notifications (mailbox).
   * `exceptions` - (`true` or `false`, default `false`) answers a request the model cannot serve
       (an unknown address) with a Modbus exception (illegal data address, code 2). With `false`

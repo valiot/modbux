@@ -2,9 +2,9 @@
 
 ## 1.0.0
 
-The Modbus TCP Client is now safe to use against real devices. The API is unchanged: no public
-function changes its name, arity or successful results, and every error is still an atom in an
-`{:error, reason}` tuple. The major version only marks the behaviour changes listed below, so
+The Modbus TCP Client is now safe to use against real devices. Every existing public function keeps
+its name, arity and successful results (`request/3` and `confirmation/2` are added next to them),
+and every error is still an atom in an `{:error, reason}` tuple. The major version only marks the behaviour changes listed below, so
 projects that depend on `~> 0.3` keep 0.3.x until they choose to upgrade.
 
 * Modbus TCP Client (passive mode): each answer is framed by its MBAP header, so an exception

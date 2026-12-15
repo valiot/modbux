@@ -39,7 +39,7 @@ defmodule ModbuxTcpServerTest do
     assert Process.alive?(s_pid)
   end
 
-  test "Server notifies an DB update" do
+  test "Server notifies a DB update" do
     model = %{0x50 => %{{:c, 0x5152} => 0}}
     {:ok, spid} = Server.start_link(model: model, port: 2001, active: true)
     wait_for_listener(spid)

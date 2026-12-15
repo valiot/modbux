@@ -32,7 +32,7 @@ defmodule Modbux.Tcp.Client do
           {:ip, {byte(), byte(), byte(), byte()}}
           | {:active, boolean}
           | {:tcp_port, non_neg_integer}
-          | {:timeout, non_neg_integer}
+          | {:timeout, non_neg_integer | :infinity}
 
   @doc """
   Starts a Modbus TCP Client process.

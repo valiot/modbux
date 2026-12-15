@@ -66,16 +66,30 @@ defmodule Modbux.Tcp.Server.Handler do
         Logger.debug("(#{__MODULE__}) msg send")
         resp = Tcp.pack_res(cmd, values, transid)
         if !is_nil(state.parent_pid), do: notify(state.parent_pid, cmd)
-        :ok = :gen_tcp.send(socket, resp)
+        send_answer(socket, resp, cmd, transid)
 
       {:error, reason} ->
         Logger.debug("(#{__MODULE__}) An error has occurred: #{reason}")
 
         if state.exceptions and reason == :eaddr,
-          do: :ok = :gen_tcp.send(socket, illegal_address_exception(request))
+          do: send_answer(socket, illegal_address_exception(request), cmd, transid)
 
       nil ->
         Logger.debug("(#{__MODULE__}) Message for another slave")
+    end
+  end
+
+  # The client may be gone by the time its answer is sent: the failure is logged and the handler
+  # stops normally when the {:tcp_closed, socket} message arrives.
+  defp send_answer(socket, answer, cmd, transid) do
+    case :gen_tcp.send(socket, answer) do
+      :ok ->
+        :ok
+
+      {:error, reason} ->
+        Logger.warning(
+          "(#{__MODULE__}) could not send the answer, reason: #{inspect(reason)}, cmd: #{inspect(cmd)}, transid: #{transid}, answer: #{inspect(answer, base: :hex)}"
+        )
     end
   end
 

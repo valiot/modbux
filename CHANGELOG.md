@@ -34,6 +34,8 @@ projects that depend on `~> 0.3` keep 0.3.x until they choose to upgrade.
 * Modbus TCP Server: new option `exceptions: true` (default `false`) answers a request the model
   cannot serve (unknown address) with a Modbus exception, illegal data address (code 2). With the
   default the server does not answer such a request, as before.
+* Modbus TCP Server: an answer that cannot be sent because the client is gone is logged as a
+  warning instead of crashing the connection handler.
 
 ### Behaviour changes
 

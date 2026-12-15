@@ -1,5 +1,6 @@
 defmodule ModbuxTcpClientTest do
   use ExUnit.Case
+  import ExUnit.CaptureLog
   alias Modbux.Tcp
   alias Modbux.Tcp.{Client, Server}
 
@@ -192,18 +193,16 @@ defmodule ModbuxTcpClientTest do
       assert Process.alive?(cpid)
     end
 
-    test "a header that is not Modbus closes the socket" do
+    test "a protocol id other than 0 is logged and the answer is decoded, as in 0.3.13" do
       {cpid, peer} = connect_passive_client(timeout: 1000)
 
       assert :ok == Client.request(cpid, {:rhr, 0x50, 100, 1})
       transid = recv_request(peer)
       :ok = :gen_tcp.send(peer, <<transid::16, 9::16, 5::16, 0x50, 3, 2, 0, 1>>)
 
-      assert {:error, :bad_frame} == Client.confirmation(cpid)
-      assert :closed == Client.state(cpid).status
-      assert {:error, :closed} == :gen_tcp.recv(peer, 0, 1000)
-      assert {:error, :closed} == Client.request(cpid, {:rhr, 0x50, 100, 1})
-      assert Process.alive?(cpid)
+      log = capture_log(fn -> assert {:ok, [1]} == Client.confirmation(cpid) end)
+      assert log =~ "protocol id: 9"
+      assert :connected == Client.state(cpid).status
     end
 
     test "a header length out of range closes the socket" do
@@ -215,6 +214,8 @@ defmodule ModbuxTcpClientTest do
 
       assert {:error, :bad_frame} == Client.confirmation(cpid)
       assert :closed == Client.state(cpid).status
+      assert {:error, :closed} == :gen_tcp.recv(peer, 0, 1000)
+      assert {:error, :closed} == Client.request(cpid, {:rhr, 0x50, 100, 1})
       assert Process.alive?(cpid)
     end
 

@@ -241,7 +241,7 @@ a Modbus exception (`:efun`, `:eaddr`, `:einval`, `:edevice`, `:ack`, `:sbusy`, 
 `:error`, `:egpath`, `:egtarg`, or `:exception` for an unknown code), `:bad_frame` for an answer
 that does not match the request, `:timeout`, `:closed`, `:no_request` when there is no request
 waiting for its answer, or a socket error. In active mode it returns `:error`. Only a socket error or a
-stream out of step closes the socket. When the client `timeout` is longer than 5 seconds, use
+stream out of step (a header length outside 2..254) closes the socket. When the client `timeout` is longer than 5 seconds, use
 `request/3` and `confirmation/2` to pass a longer `GenServer.call/3` timeout.
 
 ### Example

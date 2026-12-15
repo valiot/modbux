@@ -136,8 +136,8 @@ defmodule Modbux.Tcp.Client do
       `:closed`, `:no_request` when there is no request waiting for its answer, or a socket error.
     * `:error` - the client is in active mode, where answers arrive as messages instead.
 
-  Only a socket error or a stream that is out of step (a header that is not Modbus) closes the
-  socket. After a timeout the bytes already received are kept, so a late answer does not put the
+  Only a socket error or a stream that is out of step (a header length outside 2..254) closes
+  the socket. A protocol id other than Modbus (0) is logged and the answer is decoded, as in 0.3.13. After a timeout the bytes already received are kept, so a late answer does not put the
   next one out of step.
 
   `call_timeout` is the `GenServer.call/3` timeout (5000 ms by default); when the client's
@@ -310,10 +310,7 @@ defmodule Modbux.Tcp.Client do
   end
 
   defp process_response(<<transid::16, protocol_id::16, _length::16, answer::binary>>, state) do
-    # Active mode keeps the 0.3.13 behaviour: a protocol id other than Modbus (0) is only logged.
-    if protocol_id != 0 do
-      Logger.warning("(#{__MODULE__}, :message_active) protocol id: #{protocol_id}, transid: #{transid}")
-    end
+    log_protocol_id(protocol_id, transid, :message_active)
 
     case Map.fetch(state.pending_msg, transid) do
       :error ->
@@ -350,10 +347,11 @@ defmodule Modbux.Tcp.Client do
   # from the socket while the deadline allows.
   defp await_answer(state, deadline) do
     case next_frame(state.buffer) do
-      {:ok, transid, answer, rest} when transid == state.expected_transid ->
+      {:ok, transid, protocol_id, answer, rest} when transid == state.expected_transid ->
+        log_protocol_id(protocol_id, transid, :confirmation)
         {decode_answer(state.cmd, answer), answered(state, rest)}
 
-      {:ok, transid, _answer, rest} ->
+      {:ok, transid, _protocol_id, _answer, rest} ->
         Logger.debug(
           "(#{__MODULE__}, :confirmation) late answer discarded, transid: #{transid}, expected: #{state.expected_transid}"
         )
@@ -365,7 +363,7 @@ defmodule Modbux.Tcp.Client do
 
       :out_of_step ->
         Logger.warning(
-          "(#{__MODULE__}, :confirmation) not a Modbus header, closing the socket: #{inspect(binary_part(state.buffer, 0, 6), base: :hex)}"
+          "(#{__MODULE__}, :confirmation) MBAP length outside 2..254, the stream is out of step, closing the socket, cmd: #{inspect(state.cmd)}, header: #{inspect(binary_part(state.buffer, 0, 6), base: :hex)}"
         )
 
         {{:error, :bad_frame}, close_socket(state)}
@@ -402,16 +400,24 @@ defmodule Modbux.Tcp.Client do
   end
 
   # Frames the buffer by its MBAP header (transaction id, protocol id, length). The length counts
-  # the unit byte plus the PDU. A header that is not Modbus means the stream is out of step.
-  defp next_frame(<<transid::16, 0::16, length::16, rest::binary>>) when length in 2..254 do
-    case rest do
-      <<answer::binary-size(length), tail::binary>> -> {:ok, transid, answer, tail}
-      _ -> :incomplete
-    end
-  end
+  # the unit byte plus the PDU. A length outside 2..254 means the stream is out of step. The
+  # protocol id is not checked here: 0.3.13 accepts devices that send one other than 0.
+  defp next_frame(<<transid::16, protocol_id::16, length::16, answer::binary-size(length), tail::binary>>)
+       when length in 2..254,
+       do: {:ok, transid, protocol_id, answer, tail}
 
+  defp next_frame(<<_header::32, length::16, _partial::binary>>) when length in 2..254, do: :incomplete
   defp next_frame(buffer) when byte_size(buffer) >= 6, do: :out_of_step
   defp next_frame(_buffer), do: :incomplete
+
+  # A protocol id other than Modbus (0) is logged and the answer is still decoded, as in 0.3.13.
+  defp log_protocol_id(0, _transid, _function), do: :ok
+
+  defp log_protocol_id(protocol_id, transid, function) do
+    Logger.warning(
+      "(#{__MODULE__}, #{inspect(function)}) protocol id: #{protocol_id} is not Modbus (0), decoding the answer anyway, transid: #{transid}"
+    )
+  end
 
   # Validates the answer (unit byte plus PDU) against the request before decoding it.
   defp decode_answer(cmd, answer) do
@@ -436,8 +442,11 @@ defmodule Modbux.Tcp.Client do
     byte_count = answer_byte_count(function_code, count)
 
     case data do
-      <<^byte_count, values::binary-size(byte_count)>> -> {:ok, decode_values(function_code, count, values)}
-      _ -> bad_frame(cmd, data)
+      <<^byte_count, values::binary>> when byte_size(values) == byte_count ->
+        {:ok, decode_values(function_code, count, values)}
+
+      _ ->
+        bad_frame(cmd, data)
     end
   end
 

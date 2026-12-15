@@ -21,9 +21,9 @@ projects that depend on `~> 0.3` keep 0.3.x until they choose to upgrade.
   (FC 15 / 16). In active mode it is delivered as `{:modbus_tcp, cmd, {:error, :bad_frame}}`.
 * Modbus TCP Client (passive mode): bytes received but not consumed are kept, so an answer cut by a
   timeout is completed by the next `confirmation`. An answer with another transaction id, a late
-  answer to an earlier request, is discarded. A header that is not Modbus (protocol id other than
-  0, length outside 2..254) means the stream is out of step: `{:error, :bad_frame}` and the socket
-  is closed.
+  answer to an earlier request, is discarded. A header length outside 2..254 means the stream is
+  out of step: `{:error, :bad_frame}` and the socket is closed. A protocol id other than 0 is still
+  logged and accepted, as in 0.3.13, in passive and in active mode.
 * Modbus TCP Client: each passive request gets its own transaction id when it is sent.
 * Modbus TCP Client: `request/3` and `confirmation/2` take the `GenServer.call/3` timeout, for a
   client `timeout` longer than 5 seconds. `request/2` and `confirmation/1` keep the 5 s default.
@@ -42,10 +42,11 @@ These are fixes, but code written against 0.3.x will see them:
 * A Modbus exception answer is `{:error, reason}` (for example `{:error, :eaddr}`) instead of
   `{:error, :timeout}`.
 * The socket is no longer closed after a timeout or an exception answer. It is still closed after
-  a socket error or a stream out of step.
+  a socket error or a stream out of step. In 0.3.x a timeout closed the socket and the next
+  request reconnected, which also recovered from a half-open connection (a device that restarts
+  without closing the TCP connection). On 1.0.0 the caller must close and reconnect after repeated
+  timeouts, or the client waits until the operating system detects the dead connection.
 * A malformed answer is `{:error, :bad_frame}` instead of crashing the client process.
-* Passive mode no longer accepts a protocol id other than 0: 0.3.13 only logged it, now it is
-  `{:error, :bad_frame}` and the socket is closed. Active mode still only logs it.
 
 ## 0.3.14
 

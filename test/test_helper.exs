@@ -34,7 +34,9 @@ defmodule TestHelper do
     assert byte_size(tcp_res) == Tcp.res_len(cmd)
     assert byte_size(tcp_req) == Tcp.req_len(cmd)
     # master
-    Server.start_link(model: model, port: 2002)
+    {:ok, server_pid} = Server.start_link(model: model, port: 2002)
+    # The server opens its listener in handle_continue, which runs before any call is handled.
+    Server.get_db(server_pid)
     {:ok, master_pid} = Client.start_link(tcp_port: 2002, ip: {127, 0, 0, 1})
     Client.connect(master_pid)
 
@@ -65,7 +67,8 @@ defmodule TestHelper do
     assert nil == Tcp.parse_res(cmd, tcp_res, 1)
     assert byte_size(tcp_res) == Tcp.res_len(cmd)
     # master
-    Server.start_link(model: model0, port: 2001)
+    {:ok, server_pid} = Server.start_link(model: model0, port: 2001)
+    Server.get_db(server_pid)
     {:ok, master_pid} = Client.start_link(tcp_port: 2001, ip: {127, 0, 0, 1})
     Client.connect(master_pid)
 

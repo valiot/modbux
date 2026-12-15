@@ -57,7 +57,7 @@ The package can be installed by adding `modbux` to your list of dependencies in 
 ```elixir
 def deps do
   [
-    {:modbux, "~> 0.1.0"}
+    {:modbux, "~> 1.0"}
   ]
 end
 ```
@@ -193,8 +193,11 @@ The following options are available:
   * `port` - is the Modbux TCP Server tcp port number.
   * `timeout` - is the connection timeout.
   * `model` - defines the DB initial state.
-  * `sup_otps` - server supervisor OTP options.
+  * `sup_opts` - server supervisor OTP options.
   * `active` - (`true` or `false`) enable/disable DB updates notifications (mailbox).
+  * `exceptions` - (`true` or `false`, default `false`) answers a request the model cannot serve
+      (an unknown address) with a Modbus exception (illegal data address, code 2). With `false`
+      such a request gets no answer.
 
 The messages (when active mode is true) have the following form:
 ```elixir
@@ -218,7 +221,8 @@ The following options are available:
 
   * `ip` - is the internet address of the desired Modbux TCP Server.
   * `tcp_port` - is the desired Modbux TCP Server tcp port number.
-  * `timeout` - is the connection timeout.
+  * `timeout` - is the connection timeout, and in passive mode the time a whole answer has to
+      arrive within.
   * `active` - (`true` or `false`) specifies whether data is received as
       messages (mailbox) or by calling `confirmation/1` each time `request/2` is called.
 
@@ -231,6 +235,14 @@ The messages (when active mode is true) have the following form:
 to connect to a Modbus TCP Server `connect/1`.
 
 Use `request/2` to send a `cmd` (command) to a Modbus TCP Server and `confirmation/1` to parse the server response.
+
+`confirmation/1` returns `{:ok, values}` for a read, `:ok` for a write, or `{:error, reason}`:
+a Modbus exception (`:efun`, `:eaddr`, `:einval`, `:edevice`, `:ack`, `:sbusy`, `:nack`, `:ememp`,
+`:error`, `:egpath`, `:egtarg`, or `:exception` for an unknown code), `:bad_frame` for an answer
+that does not match the request, `:timeout`, `:closed`, `:no_request` when there is no request
+waiting for its answer, or a socket error. In active mode it returns `:error`. Only a socket error or a
+stream out of step (a header length outside 2..254) closes the socket. When the client `timeout` is longer than 5 seconds, use
+`request/3` and `confirmation/2` to pass a longer `GenServer.call/3` timeout.
 
 ### Example
 

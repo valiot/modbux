@@ -1,9 +1,8 @@
 defmodule Modbux.Mixfile do
   use Mix.Project
 
-  @version "0.3.14"
+  @version "1.0.0"
   @source_url "https://github.com/valiot/modbux"
-
 
   def project do
     [
@@ -17,7 +16,7 @@ defmodule Modbux.Mixfile do
       source_url: @source_url,
       start_permanent: Mix.env() == :prod,
       deps: deps(),
-      aliases: aliases(),
+      aliases: aliases()
     ]
   end
 
@@ -48,12 +47,12 @@ defmodule Modbux.Mixfile do
       groups_for_modules: [
         "Modbus RTU": [
           Modbux.Rtu.Master,
-          Modbux.Rtu.Slave,
+          Modbux.Rtu.Slave
         ],
         "Modbus TCP": [
           Modbux.Tcp.Client,
-          Modbux.Tcp.Server,
-        ],
+          Modbux.Tcp.Server
+        ]
       ]
     ]
   end

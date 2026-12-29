@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+* CI: Copilot reviews pull requests in full again: they run on GitHub's runners.
+* Refreshed `earmark_parser` (1.4.48 → 1.4.49, only for the docs) and removed `earmark`, which
+  nothing used, from `mix.lock`.
+
 ## 1.0.0
 
 The Modbus TCP Client is now safe to use against real devices. Every existing public function keeps
